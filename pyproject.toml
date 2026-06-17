@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solo-bioas-mvp"
+version = "0.1.0"
+description = "MVP local para gerar CSV BioAS/FERTBIO e laudo Solo & Companhia."
+requires-python = ">=3.10"
+dependencies = [
+  "pandas>=2.0",
+  "openpyxl>=3.1",
+  "reportlab>=4.0",
+  "Pillow>=10.0",
+  "streamlit>=1.34",
+  "qrcode[pil]>=7.4"
+]
+
+[tool.setuptools]
+packages = ["bioas_automation"]

@@ -1,0 +1,3 @@
+AMOSTRA,IDENTIFICAÇÃO,ARIL,NÍVEL ARIL,BETA,NÍVEL BETA,MOS,NÍVEL MOS,ARGILA,IQS FERTBIO,Score FERTBIO,IQS Biológico,Score Biológico,IQS Químico,Score Químico,Ciclagem de Nutrientes,Score Ciclagem,Armazenamento de Nutrientes,Score Armazenamento,Suprimento de Nutrientes,Score Suprimento,Link de validação,Modelo,Observação
+AM-001,Talhao A,220.5,Alto,84.2,Médio,28,Alto,42,0.72,Alto,0.68,Médio,0.75,Alto,0.70,Alto,0.66,Médio,0.78,Alto,https://bioas.cpac.embrapa.br/?v=demo-am-001,FERTBIO,
+AM-002,Talhao B,155.1,Médio,72.4,Baixo,22,Médio,36,0.58,Médio,0.54,Médio,0.63,Médio,0.50,Baixo,0.62,Médio,0.66,Médio,https://bioas.cpac.embrapa.br/?v=demo-am-002,FERTBIO,

@@ -1,0 +1,3 @@
+sample_id,identificacao,municipio,uf,bioma,classe_solo,cultura,profundidade_ini,profundidade_fim,data_coleta,ph_agua,ph_cacl2,al,h_al,ca,mg,k,k_unidade,p_mehlich1,mo,argila,areia,silte,sb_informada,ctc_ph7_informada,v_informado,m_informado
+AM-001,Talhao A,Rio Verde,GO,Cerrado,Latossolo,Soja,0,20,2026-05-02,5.4,4.8,0.2,4.1,2.4,0.8,117.3,mg/dm3,8.5,28,420,350,230,3.5,7.6,46.2,5.4
+AM-002,Talhao B,Uberaba,MG,Cerrado,Latossolo,Milho,0,20,2026-05-02,5.8,5.1,0.1,3.0,3.0,1.0,0.55,cmolc/dm3,12,22,360,420,220,4.55,7.55,60.3,2.1
