@@ -69,6 +69,8 @@ Observacao: `amostras_pedido_4567.xlsx` nao contem municipio/UF/coordenadas nem 
 ## Estrutura
 
 ```text
+INICIAR_BIOAS.bat   iniciador Windows por duplo clique
+desktop_app.py       interface desktop simples em Tkinter
 bioas_automation/
   bioas_input.py      Fase 1: gera XLSX/CSV BioAS
   report.py           Fase 2: saida interpretada, laudo XLSX/PDF/HTML, QR Codes
@@ -84,7 +86,21 @@ assets/
 app.py                interface Streamlit
 ```
 
-## Instalacao
+## Uso com Duplo Clique
+
+No Windows, abra a pasta do projeto e de dois cliques em:
+
+```text
+INICIAR_BIOAS.bat
+```
+
+Na primeira execucao ele cria o ambiente `.venv`, instala as dependencias e abre uma janela desktop do BioAS Laudo.
+
+Depois da primeira execucao, normalmente basta dar dois cliques no mesmo arquivo. Para encerrar o sistema, feche a janela que ficou aberta.
+
+Se o Windows SmartScreen perguntar, escolha `Mais informacoes` e depois `Executar assim mesmo`, desde que o arquivo esteja na pasta deste projeto.
+
+## Instalacao Manual
 
 ```powershell
 cd C:\Users\comer\Documents\Codex\2026-06-16\files-mentioned-by-the-user-prompt\outputs\solo_bioas_mvp
@@ -120,7 +136,15 @@ python -m bioas_automation.cli phase2 `
   --out ".\outputs\real_2026_0005"
 ```
 
-## Interface
+## Interface Desktop
+
+Para abrir manualmente a janela desktop:
+
+```powershell
+python desktop_app.py
+```
+
+## Interface Web Opcional
 
 ```powershell
 streamlit run app.py
