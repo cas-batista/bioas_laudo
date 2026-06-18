@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -23,6 +24,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 from .bioas_input import lab_metadata_as_customer, prepare_samples
 from .config import PROJECT_ROOT, load_config
 from .excel_utils import clear_row_values, clone_row, fill_cell
+from .html_pdf import export_pdf_from_html
 from .html_report import write_html_report
 from .normalization import clean_text, format_decimal, is_blank, normalize_text, pick_value, to_float
 from .table_io import read_table
@@ -56,6 +58,7 @@ def generate_report(
     config = load_config(config_path)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    _validate_phase2_sources(lab_path, interpreted_path, config)
     samples = prepare_samples(lab_path, config, enzymes_path=enzymes_path)
     interpreted = load_interpreted_table(interpreted_path, config) if interpreted_path else pd.DataFrame()
     rows = merge_report_rows(samples, interpreted, config)
@@ -73,16 +76,6 @@ def generate_report(
     if output_xlsx_path:
         generate_interpreted_output_workbook(interpreted, output_template_path, output_xlsx_path, pedido, config)
     fill_report_workbook(report_template_path, xlsx_path, rows, config, customer_data, qr_dir)
-    write_pdf_report(
-        pdf_path,
-        rows,
-        config,
-        customer_data,
-        pedido,
-        solo_logo_path=solo_logo_path,
-        embrapa_logo_path=embrapa_logo_path,
-        signature_path=signature_path,
-    )
     write_html_report(
         html_path,
         rows,
@@ -92,6 +85,18 @@ def generate_report(
         embrapa_logo_path=embrapa_logo_path,
         signature_path=signature_path,
     )
+    pdf_from_html = export_pdf_from_html(html_path, pdf_path)
+    if not pdf_from_html:
+        write_pdf_report(
+            pdf_path,
+            rows,
+            config,
+            customer_data,
+            pedido,
+            solo_logo_path=solo_logo_path,
+            embrapa_logo_path=embrapa_logo_path,
+            signature_path=signature_path,
+        )
     log_path.write_text(
         json.dumps(
             {
@@ -101,6 +106,7 @@ def generate_report(
                 "report_template_path": str(report_template_path),
                 "output_template_path": str(output_template_path) if output_template_path else "",
                 "sample_count": len(rows),
+                "pdf_from_html": pdf_from_html,
                 "outputs": {
                     "xlsx": str(xlsx_path),
                     "pdf": str(pdf_path),
@@ -159,6 +165,45 @@ def load_interpreted_table(path: str | Path | None, config: dict[str, Any]) -> p
     return df
 
 
+def _validate_phase2_sources(
+    lab_path: str | Path,
+    interpreted_path: str | Path | None,
+    config: dict[str, Any],
+) -> None:
+    if not interpreted_path:
+        return
+    lab = Path(lab_path)
+    interpreted = Path(interpreted_path)
+    try:
+        same_file = lab.resolve() == interpreted.resolve()
+    except OSError:
+        same_file = str(lab) == str(interpreted)
+    if same_file:
+        raise ValueError(
+            "Na Fase 2, use a planilha laboratorial original no primeiro campo "
+            "(ex.: Resultados Solo.xlsx) e o CSV interpretado da Embrapa no segundo campo."
+        )
+    if _looks_like_interpreted_result(lab, config):
+        raise ValueError(
+            "O primeiro arquivo da Fase 2 parece ser o resultado interpretado da Embrapa. "
+            "Informe ali a planilha laboratorial original para o laudo trazer pH, nutrientes e indicadores quimicos."
+        )
+
+
+def _looks_like_interpreted_result(path: str | Path, config: dict[str, Any]) -> bool:
+    try:
+        df = load_interpreted_table(path, config)
+    except Exception:
+        return False
+    if df.empty:
+        return False
+    normalized_cols = {normalize_text(col) for col in df.columns}
+    has_interpretation = any("INTERPRETACAO" in col for col in normalized_cols)
+    has_bioas_cols = {"ARIL", "BETA", "IQS FERTBIO"}.issubset(normalized_cols)
+    has_chem_cols = any(col in normalized_cols for col in {"PH CACL2", "FOSFORO MEHLICH", "POTASSIO", "CTC"})
+    return has_interpretation and has_bioas_cols and not has_chem_cols
+
+
 def merge_report_rows(samples: list[dict[str, Any]], interpreted: pd.DataFrame, config: dict[str, Any]) -> list[dict[str, Any]]:
     aliases = config["interpreted_columns"]
     lookup: dict[str, dict[str, Any]] = {}
@@ -176,12 +221,18 @@ def merge_report_rows(samples: list[dict[str, Any]], interpreted: pd.DataFrame, 
         interpreted_row = _find_interpreted_row(sample.get("sample_code"), lookup, compact_lookup)
         if interpreted_row:
             matched_count += 1
-        rows.append(_merged_row(sample, interpreted_row, aliases))
+        merged = _merged_row(sample, interpreted_row, aliases)
+        merged["_matched_interpreted"] = bool(interpreted_row)
+        rows.append(merged)
+    if not interpreted.empty and matched_count > 0:
+        rows = [row for row in rows if row.get("_matched_interpreted")]
     if not interpreted.empty and matched_count == 0:
         rows = []
         for _, row in interpreted.iterrows():
             interpreted_row = row.to_dict()
             rows.append(_merged_row(_sample_from_interpreted(interpreted_row, aliases), interpreted_row, aliases))
+    for row in rows:
+        row.pop("_matched_interpreted", None)
     return rows
 
 
@@ -204,6 +255,32 @@ def _find_interpreted_row(
 
 def _compact_code(value: Any) -> str:
     return "".join(ch for ch in clean_text(value).upper() if ch.isalnum())
+
+
+def _split_interpreted_sample(value: Any) -> tuple[str, str]:
+    raw = clean_text(value)
+    if not raw:
+        return "", ""
+    code_part = raw
+    identification = ""
+    if "_" in raw:
+        code_part, identification = raw.split("_", 1)
+    else:
+        match = re.match(r"^(\d{8,})(?:[\s-]+(.+))?$", raw)
+        if match:
+            code_part = match.group(1)
+            identification = clean_text(match.group(2) or "")
+    return _display_sample_code(code_part), clean_text(identification)
+
+
+def _display_sample_code(value: Any) -> str:
+    text = clean_text(value)
+    compact = _compact_code(text)
+    if "/" in text:
+        return text
+    if len(compact) >= 8 and compact[:8].isdigit():
+        return f"{compact[:4]}/{compact[4:8]}"
+    return text
 
 
 def generate_interpreted_output_workbook(
@@ -454,7 +531,7 @@ def write_pdf_report(
     )
     styles = _report_styles()
     solo_logo = _resolve_logo(solo_logo_path, "logo_solo_companhia_trim.png")
-    embrapa_logo = _resolve_logo(embrapa_logo_path, "logo_tecnologia_embrapa_trim.png")
+    embrapa_logo = _resolve_logo(None, "logo_embrapa_seal.png") or _resolve_logo(embrapa_logo_path, "logo_tecnologia_embrapa_trim.png")
     signature = _resolve_logo(signature_path, "assinatura_laercia_trim.png")
 
     story: list[Any] = []
@@ -850,7 +927,7 @@ def _important_info_panel(styles: dict[str, ParagraphStyle]) -> Table:
 
 
 def _lab_data_panel(styles: dict[str, ParagraphStyle]) -> Table:
-    text = Paragraph("<b>DADOS DO LABORATORIO</b><br/>Laboratorio Solo & Companhia<br/>Analises Agricolas<br/><br/><b>Website:</b> www.soloecia.com.br<br/><b>E-mail:</b> comercial@soloecia.com.br<br/><b>Telefones:</b> (62) 3261-4562 / (62) 4018-4562 / (77) 99860-4562<br/><b>Unidades:</b> GOIANIA | BARREIRAS | LUIS EDUARDO MAGALHAES", styles["small"])
+    text = Paragraph("<b>DADOS DO LABORATORIO</b><br/>Laboratorio Solo & Companhia<br/>A Companhia Certa do Produtor Rural<br/><br/><b>Website:</b> www.soloecia.com.br<br/><b>E-mail:</b> comercial@soloecia.com.br<br/><b>Telefones:</b> (62) 3261-4562 / (62) 4018-4562 / (77) 99860-4562<br/><b>Unidades:</b> GOIANIA | BARREIRAS | LUIS EDUARDO MAGALHAES", styles["small"])
     table = Table([[text]], colWidths=[250], rowHeights=[106])
     table.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.25, colors.HexColor("#D6DED6")), ("BACKGROUND", (0, 0), (-1, -1), colors.white), ("TOPPADDING", (0, 0), (-1, -1), 12), ("LEFTPADDING", (0, 0), (-1, -1), 16)]))
     return table
@@ -957,10 +1034,12 @@ def _merged_row(sample: dict[str, Any], interpreted_row: dict[str, Any], aliases
 
 
 def _sample_from_interpreted(interpreted_row: dict[str, Any], aliases: dict[str, list[str]]) -> dict[str, Any]:
-    sample_code = clean_text(pick_value(interpreted_row, aliases["sample_code"], ""))
+    raw_sample_code = clean_text(pick_value(interpreted_row, aliases["sample_code"], ""))
+    sample_code, parsed_identification = _split_interpreted_sample(raw_sample_code)
+    identification = clean_text(pick_value(interpreted_row, aliases["identification"], "")) or parsed_identification
     return {
         "sample_code": sample_code,
-        "identification": clean_text(pick_value(interpreted_row, aliases["identification"], "")),
+        "identification": identification,
         "profundidade": "",
         "cultura": "",
         "arilsulfatase": None,

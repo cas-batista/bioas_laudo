@@ -83,7 +83,7 @@ class BioASDesktopApp(tk.Tk):
 
     def _build_phase2(self, parent: ttk.Frame) -> None:
         parent.columnconfigure(1, weight=1)
-        self.p2_lab = FileField(parent, "CSV/XLSX aceito ou laboratorial", 0, spreadsheet_types(), required=True)
+        self.p2_lab = FileField(parent, "Resultados laboratoriais originais", 0, spreadsheet_types(), required=True)
         self.p2_interpreted = FileField(parent, "Resultado interpretado Embrapa", 1, spreadsheet_types())
         self.p2_output_template = FileField(parent, "Template de saida", 2, xlsx_types())
         self.p2_report_template = FileField(parent, "Modelo de laudo XLSX", 3, xlsx_types(), required=True)
@@ -135,7 +135,14 @@ class BioASDesktopApp(tk.Tk):
 
     def _run_phase2(self) -> None:
         if not self.p2_lab.path() or not self.p2_report_template.path():
-            messagebox.showwarning("Campos obrigatorios", "Informe o arquivo aceito/laboratorial e o modelo de laudo.")
+            messagebox.showwarning("Campos obrigatorios", "Informe os resultados laboratoriais originais e o modelo de laudo.")
+            return
+        if self.p2_interpreted.path() and _same_path(self.p2_lab.path(), self.p2_interpreted.path()):
+            messagebox.showwarning(
+                "Arquivos da Fase 2",
+                "O primeiro campo deve receber a planilha laboratorial original, como Resultados Solo.xlsx. "
+                "O CSV interpretado da Embrapa deve ficar apenas no segundo campo.",
+            )
             return
         self._start_worker("Fase 2", self._phase2_worker)
 
@@ -231,6 +238,13 @@ def xlsx_types() -> list[tuple[str, str]]:
 
 def png_types() -> list[tuple[str, str]]:
     return [("PNG", "*.png"), ("Todos os arquivos", "*.*")]
+
+
+def _same_path(left: str, right: str) -> bool:
+    try:
+        return Path(left).resolve() == Path(right).resolve()
+    except OSError:
+        return left.strip() == right.strip()
 
 
 if __name__ == "__main__":

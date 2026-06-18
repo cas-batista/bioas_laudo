@@ -56,7 +56,7 @@ with tab1:
 
 with tab2:
     st.subheader("Fase 2 - Laudo final")
-    lab_file = st.file_uploader("Resultados laboratoriais", type=["csv", "xlsx", "xlsm"], key="lab2")
+    lab_file = st.file_uploader("Resultados laboratoriais originais", type=["csv", "xlsx", "xlsm"], key="lab2")
     interpreted_file = st.file_uploader("CSV interpretado da Embrapa", type=["csv", "xlsx", "xlsm"], key="interp2")
     output_template = st.file_uploader("Template_saida_dados_v1400_5s.xlsx", type=["xlsx", "xlsm"], key="output_template2")
     report_template = st.file_uploader("MODELO LAUDO BIOAS.xlsx", type=["xlsx", "xlsm"], key="report2")
@@ -81,7 +81,9 @@ with tab2:
 
     if st.button("Gerar laudo"):
         if not lab_file or not report_template:
-            st.error("Carregue os resultados laboratoriais e o modelo de laudo.")
+            st.error("Carregue os resultados laboratoriais originais e o modelo de laudo.")
+        elif interpreted_file and lab_file.name == interpreted_file.name and lab_file.getvalue() == interpreted_file.getvalue():
+            st.error("Use a planilha laboratorial original no primeiro campo e o CSV interpretado da Embrapa no segundo.")
         else:
             lab_path = save_upload(lab_file, Path(lab_file.name).suffix)
             interpreted_path = save_upload(interpreted_file, Path(interpreted_file.name).suffix) if interpreted_file else None

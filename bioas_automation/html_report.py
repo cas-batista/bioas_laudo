@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 from datetime import date
 from html import escape
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -128,8 +129,8 @@ body {{
 
 .header {{
   display: grid;
-  grid-template-columns: 78mm 1px 1fr 25mm;
-  gap: 5.5mm;
+  grid-template-columns: 84mm 1px 1fr 25mm;
+  gap: 6mm;
   align-items: center;
   height: 24mm;
 }}
@@ -550,8 +551,8 @@ table {{
 }}
 
 .qr-table td {{
-  height: 13.5mm;
-  padding: .7mm 1.5mm;
+  height: 18.4mm;
+  padding: .6mm 1.4mm;
   border-top: 1px solid #dfe5df;
   border-right: 1px solid #dfe5df;
   font-size: 10.5px;
@@ -564,11 +565,23 @@ table {{
   font-size: 9.2px;
 }}
 
+.qr img,
 .qr svg {{
-  width: 11.3mm;
-  height: 11.3mm;
   display: block;
   margin: 0 auto;
+  background: #fff;
+}}
+
+.qr img {{
+  width: 17mm;
+  height: 17mm;
+  image-rendering: pixelated;
+}}
+
+.qr svg {{
+  width: 15.2mm;
+  height: 15.2mm;
+  padding: .9mm;
 }}
 
 .validation-note {{
@@ -687,32 +700,35 @@ table {{
 }}
 
 .info-text,
-.lab-text {{
+.lab-item-text {{
   margin-top: .4mm;
   font-size: 7.8px;
   line-height: 1.22;
 }}
 
 .lab-card {{
-  min-height: 57mm;
-  padding: 3.2mm 4mm;
+  min-height: 54mm;
+  padding: 3mm 4mm;
 }}
 
-.lab-layout {{
+.lab-items {{
   display: grid;
-  grid-template-columns: 9mm 1fr;
-  gap: 2mm;
-  align-items: start;
+  gap: 1.55mm;
   margin-top: 2mm;
 }}
 
-.lab-icons {{
+.lab-item {{
   display: grid;
-  gap: 1.4mm;
+  grid-template-columns: 8.5mm 1fr;
+  gap: 2mm;
+  align-items: start;
+}}
+
+.lab-item-icon {{
   color: {GREEN};
 }}
 
-.lab-icons svg {{
+.lab-item-icon svg {{
   width: 5.3mm;
   height: 5.3mm;
   stroke: currentColor;
@@ -721,35 +737,37 @@ table {{
 }}
 
 .signature-card {{
-  min-height: 28.5mm;
-  margin-top: 3mm;
-  padding: 2.1mm 4mm;
+  min-height: 25.5mm;
+  margin-top: 2.4mm;
+  padding: 1.8mm 4mm;
   text-align: center;
+  font-size: 8.5px;
+  line-height: 1.12;
 }}
 
 .signature-image {{
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 10.5mm;
-  margin-top: 1mm;
+  height: 7.8mm;
+  margin-top: .6mm;
 }}
 
 .signature-image img {{
   max-width: 43mm;
-  max-height: 10.5mm;
+  max-height: 7.8mm;
   object-fit: contain;
 }}
 
 .signature-line {{
   width: 58mm;
   height: 1px;
-  margin: .9mm auto 1.4mm;
+  margin: .4mm auto .6mm;
   background: {GREEN};
 }}
 
 .signature-name {{
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 800;
 }}
 
@@ -815,9 +833,9 @@ def _result_page(
 <section class="page result-page">
   {_header(solo_logo, embrapa_logo)}
   {_metadata_card(customer)}
-  <div class="section-title">Resultados BioAS - Atividade biologica e indices</div>
+  <div class="section-title">Resultados BioAS - Atividade biológica e índices</div>
   {_bio_table(rows)}
-  <div class="section-title">Indicadores quimicos</div>
+  <div class="section-title">Indicadores químicos</div>
   {_chem_table(rows)}
   {_functions_legend()}
   {_soil_condition_table()}
@@ -840,7 +858,7 @@ def _validation_page(
     info = ""
     if include_info:
         info = f"""
-  <div class="info-band">{_icon("info")}<span>Informacoes importantes</span></div>
+  <div class="info-band">{_icon("info")}<span>Informações importantes</span></div>
   <div class="info-grid">
     <div>{_important_info_cards()}</div>
     <div>
@@ -854,23 +872,23 @@ def _validation_page(
     return f"""
 <section class="page validation-page">
   {_header(solo_logo, embrapa_logo, compact=True)}
-  <div class="validation-band">{_icon("shield")}<span>Validacao dos resultados</span></div>
+  <div class="validation-band">{_icon("shield")}<span>Validação dos resultados</span></div>
   {_qr_table(rows)}
   {_validation_note()}
   {info}
-  <div class="page-number">Validacao {page_index}/{page_total} - Pedido {escape(clean_text(pedido_code))}</div>
+  <div class="page-number">Validação {page_index}/{page_total} - Pedido {escape(clean_text(pedido_code))}</div>
 </section>
 """
 
 
 def _header(solo_logo: str, embrapa_logo: str, compact: bool = False) -> str:
-    subtitle = '<div class="header-subtitle">ANALISES AGRICOLAS</div>' if compact else ""
+    subtitle = '<div class="header-subtitle">A COMPANHIA CERTA DO PRODUTOR RURAL</div>' if compact else ""
     return f"""
   <header class="header">
     <div class="logo-solo">
-      <img src="{solo_logo}" alt="Laboratorio Solo e Companhia">
+      <img src="{solo_logo}" alt="Laboratório Solo e Companhia">
       <div>
-        <div class="solo-lab">LABORATORIO</div>
+        <div class="solo-lab">LABORATÓRIO</div>
         <div class="solo-main">SOLO &amp; COMPANHIA</div>
         {subtitle}
       </div>
@@ -894,14 +912,14 @@ def _metadata_card(customer: dict[str, Any]) -> str:
     return f"""
   <div class="meta-card">
     <div class="meta-col">
-      {_meta_item("user", "Proprietario:", owner)}
+      {_meta_item("user", "Proprietário:", owner)}
       {_meta_item("farm", "Fazenda:", farm)}
-      {_meta_item("pin", "Municipio:", city)}
+      {_meta_item("pin", "Município:", city)}
     </div>
     <div class="meta-col">
       {_meta_item("map", "Estado:", state)}
       {_meta_item("calendar", "Data de Entrada:", entry)}
-      {_meta_item("calendar", "Data de Emissao:", emission)}
+      {_meta_item("calendar", "Data de Emissão:", emission)}
     </div>
     <div class="meta-col">
       {_meta_item("user", "Solicitante:", requester)}
@@ -923,10 +941,10 @@ def _meta_item(icon: str, label: str, value: str) -> str:
 def _bio_table(rows: list[dict[str, Any]]) -> str:
     headers = [
         ("Cod. Amostra", "15mm"),
-        ("Identificacao", "23mm"),
+        ("Identificação", "23mm"),
         ("Arilsulfatase<br><small>p-nitrofenol/kg solo/h</small>", "21mm"),
         ("Betaglicosidase<br><small>p-nitrofenol/kg solo/h</small>", "21mm"),
-        ("Materia<br>Organica<br><small>g/kg</small>", "13mm"),
+        ("Matéria<br>Orgânica<br><small>g/kg</small>", "13mm"),
         ("Argila<br><small>%</small>", "10mm"),
         ("IQS<br>Fertbio", "12mm"),
         ("IQS<br>Biologico", "12mm"),
@@ -941,8 +959,8 @@ def _bio_table(rows: list[dict[str, Any]]) -> str:
             body.append("<tr>" + "".join('<td class="blank">&nbsp;</td>' for _ in headers) + "</tr>")
             continue
         cells = [
-            _td(item.get("sample_code")),
-            _td(item.get("identification"), "left"),
+            _td(item.get("sample_code"), numeric=False),
+            _td(item.get("identification"), "left", numeric=False),
             _td(_first_value(item, "aril", "arilsulfatase"), _level_class(item.get("level_aril"))),
             _td(_first_value(item, "beta", "beta_glicosidase"), _level_class(item.get("level_beta"))),
             _td(_first_value(item, "mos", "mos_source"), _level_class(item.get("level_mos"))),
@@ -961,17 +979,17 @@ def _bio_table(rows: list[dict[str, Any]]) -> str:
 def _chem_table(rows: list[dict[str, Any]]) -> str:
     headers = [
         ("Cod. Amostra", "15mm"),
-        ("Identificacao", "23mm"),
+        ("Identificação", "23mm"),
         ("pH CaCl<sub>2</sub>", "13mm"),
-        ("Fosforo<br>Mehlich (1)<br><small>mg/dm3</small>", "18mm"),
-        ("Potassio<br><small>mg/dm3</small>", "14mm"),
-        ("Calcio<br><small>cmolc/dm3</small>", "14mm"),
-        ("Magnesio<br><small>cmolc/dm3</small>", "15mm"),
-        ("Aluminio<br><small>cmolc/dm3</small>", "15mm"),
+        ("Fósforo<br>Mehlich (1)<br><small>mg/dm3</small>", "18mm"),
+        ("Potássio<br><small>mg/dm3</small>", "14mm"),
+        ("Cálcio<br><small>cmolc/dm3</small>", "14mm"),
+        ("Magnésio<br><small>cmolc/dm3</small>", "15mm"),
+        ("Alumínio<br><small>cmolc/dm3</small>", "15mm"),
         ("Acidez Total<br><small>cmolc/dm3</small>", "17mm"),
         ("CTC<br><small>cmolc/dm3</small>", "15mm"),
         ("Sat. Bases<br><small>%</small>", "14mm"),
-        ("Sat. Aluminio<br><small>%</small>", "15mm"),
+        ("Sat. Alumínio<br><small>%</small>", "15mm"),
     ]
     body = []
     for item in _pad_rows(rows, 5):
@@ -979,8 +997,8 @@ def _chem_table(rows: list[dict[str, Any]]) -> str:
             body.append("<tr>" + "".join('<td class="blank">&nbsp;</td>' for _ in headers) + "</tr>")
             continue
         cells = [
-            _td(item.get("sample_code")),
-            _td(item.get("identification"), "left"),
+            _td(item.get("sample_code"), numeric=False),
+            _td(item.get("identification"), "left", numeric=False),
             _td(item.get("ph_cacl2")),
             _td(item.get("p_mehlich")),
             _td(item.get("k")),
@@ -1008,9 +1026,9 @@ def _table(headers: list[tuple[str, str]], body: list[str], css_class: str) -> s
 """
 
 
-def _td(value: Any, css_class: str = "") -> str:
-    text = _report_value(value)
-    classes = "num" if to_float(text) is not None else ""
+def _td(value: Any, css_class: str = "", numeric: bool = True) -> str:
+    text = _report_value(value, numeric=numeric)
+    classes = "num" if numeric and to_float(text) is not None else ""
     if css_class:
         classes = f"{classes} {css_class}".strip()
     class_attr = f' class="{classes}"' if classes else ""
@@ -1020,9 +1038,9 @@ def _td(value: Any, css_class: str = "") -> str:
 def _functions_legend() -> str:
     return f"""
   <div class="function-row">
-    {_function_card("f1", "F1: Ciclar nutrientes", "Avalia a atividade biologica e os processos derivados dela como a ciclagem de nutrientes e a formacao de MOS.", "cycle")}
-    {_function_card("f2", "F2: Armazenar nutrientes", "Quantifica o reservatorio de nutrientes do solo, relacionado a textura, qualidade das argilas e conteudo da MOS.", "storage")}
-    {_function_card("f3", "F3: Suprir nutrientes", "Avalia a qualidade do reservatorio de nutrientes, como acidez e capacidade de disponibilizar macronutrientes.", "water")}
+    {_function_card("f1", "F1: Ciclar nutrientes", "Avalia a atividade biológica e os processos derivados dela, como a ciclagem de nutrientes e a formação de MOS.", "cycle")}
+    {_function_card("f2", "F2: Armazenar nutrientes", "Quantifica o reservatório de nutrientes do solo, relacionado à textura, qualidade das argilas e conteúdo da MOS.", "storage")}
+    {_function_card("f3", "F3: Suprir nutrientes", "Avalia a qualidade do reservatório de nutrientes, como acidez e capacidade de disponibilizar macronutrientes.", "water")}
     {_legend()}
   </div>
 """
@@ -1044,14 +1062,14 @@ def _legend() -> str:
     rows = [
         ("muito alto", "0,81 a 1", "level-muito-alto"),
         ("alto", "0,61 a 0,80", "level-alto"),
-        ("medio", "0,41 a 0,60", "level-medio"),
+        ("médio", "0,41 a 0,60", "level-medio"),
         ("baixo", "0,21 a 0,40", "level-baixo"),
         ("muito baixo", "0 a 0,20", "level-muito-baixo"),
     ]
     body = "".join(f'<div class="legend-row"><span class="{css}">{label}</span><span>{scale}</span></div>' for label, scale, css in rows)
     return f"""
     <div class="legend-card">
-      <div class="legend-title">LEGENDA - INDICES (0 a 1)</div>
+      <div class="legend-title">LEGENDA - ÍNDICES (0 a 1)</div>
       {body}
     </div>
 """
@@ -1059,11 +1077,11 @@ def _legend() -> str:
 
 def _soil_condition_table() -> str:
     rows = [
-        ("!", "cond-red", "Solo doente/<br>baixa qualidade", ["level-muito-baixo", "level-muito-baixo", "level-muito-baixo"], "Solo degradado e improdutivo com todas as tres funcoes em nivel baixo."),
-        ("↘", "cond-orange", "Solo em recuperacao<br>(estagio inicial)", ["level-baixo", "level-baixo", "level-baixo"], "Solo degradado apos correcao da fertilidade e implementacao de boas praticas de manejo."),
-        ("✓", "cond-yellow", "Solo em recuperacao<br>(estagio intermediario)", ["level-medio", "level-medio", "level-alto"], "Com a melhoria da fertilidade e boas praticas, ocorre a reativacao da maquinaria biologica do solo."),
-        ("◉", "cond-lime", "Solo em recuperacao<br>(estagio avancado)", ["level-alto", "level-medio", "level-alto"], "Com o passar do tempo, o alto nivel de atividade biologica se soma a melhorias estruturais do solo."),
-        ("♥", "cond-green", "Solo saudavel/<br>alta qualidade", ["level-muito-alto", "level-muito-alto", "level-muito-alto"], "O solo atinge seu mais alto nivel de saude/qualidade, apresentando as funcoes em condicao otima."),
+        ("!", "cond-red", "Solo doente/<br>baixa qualidade", ["level-muito-baixo", "level-muito-baixo", "level-muito-baixo"], "Solo degradado e improdutivo com todas as três funções em nível baixo."),
+        ("↘", "cond-orange", "Solo em recuperação<br>(estágio inicial)", ["level-baixo", "level-baixo", "level-baixo"], "Solo degradado após correção da fertilidade e implementação de boas práticas de manejo."),
+        ("✓", "cond-yellow", "Solo em recuperação<br>(estágio intermediário)", ["level-medio", "level-medio", "level-alto"], "Com a melhoria da fertilidade e boas práticas, ocorre a reativação da maquinaria biológica do solo."),
+        ("◉", "cond-lime", "Solo em recuperação<br>(estágio avançado)", ["level-alto", "level-medio", "level-alto"], "Com o passar do tempo, o alto nível de atividade biológica se soma a melhorias estruturais do solo."),
+        ("♥", "cond-green", "Solo saudável/<br>alta qualidade", ["level-muito-alto", "level-muito-alto", "level-muito-alto"], "O solo atinge seu mais alto nível de saúde/qualidade, apresentando as funções em condição ótima."),
     ]
     trs = []
     for icon, icon_class, name, levels, observation in rows:
@@ -1078,7 +1096,7 @@ def _soil_condition_table() -> str:
     return f"""
   <table class="condition-table">
     <colgroup><col style="width:58mm"><col style="width:20mm"><col style="width:20mm"><col style="width:20mm"><col></colgroup>
-    <thead><tr><th>Condicao do solo</th><th colspan="3">Laudo da BioAS<br><span style="font-size:8px">F1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; F2 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; F3</span></th><th>Observacao</th></tr></thead>
+    <thead><tr><th>Condição do solo</th><th colspan="3">Laudo da BioAS<br><span style="font-size:8px">F1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; F2 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; F3</span></th><th>Observação</th></tr></thead>
     <tbody>{"".join(trs)}</tbody>
   </table>
 """
@@ -1098,13 +1116,13 @@ def _qr_table(rows: list[dict[str, Any]]) -> str:
       <td><strong>{escape(code)}</strong></td>
       <td>{escape(identification)}</td>
       <td><a href="{escape(link)}">{escape(link)}</a></td>
-      <td class="qr">{_qr_svg(link)}</td>
+      <td class="qr">{_qr_code(link)}</td>
     </tr>"""
         )
     return f"""
   <table class="qr-table">
     <colgroup><col style="width:37mm"><col style="width:48mm"><col><col style="width:49mm"></colgroup>
-    <thead><tr><th>Amostra</th><th>Identificacao</th><th>Link de Validacao</th><th>QR Code</th></tr></thead>
+    <thead><tr><th>Amostra</th><th>Identificação</th><th>Link de Validação</th><th>QR Code</th></tr></thead>
     <tbody>{"".join(body)}</tbody>
   </table>
 """
@@ -1115,8 +1133,8 @@ def _validation_note() -> str:
   <div class="validation-note">
     <div class="round-icon">{_icon("monitor")}</div>
     <div>
-      <div class="note-title">Validacao online do laudo BioAS</div>
-      <div class="note-text">Acesse o link ou utilize o QR Code da amostra para validar este laudo diretamente no sistema. A validacao confirma a autenticidade e a integridade do documento.</div>
+      <div class="note-title">Validação online do laudo BioAS</div>
+      <div class="note-text">Acesse o link ou utilize o QR Code da amostra para validar este laudo diretamente no sistema. A validação confirma a autenticidade e a integridade do documento.</div>
     </div>
   </div>
 """
@@ -1124,11 +1142,11 @@ def _validation_note() -> str:
 
 def _important_info_cards() -> str:
     cards = [
-        ("flask", "Metodologia", "As analises foram realizadas conforme metodologias oficiais e validadas para a Tecnologia BioAS. Os metodos adotados seguem padroes reconhecidos nacional e internacionalmente."),
-        ("shovel", "Amostragem", "A coleta deve seguir orientacoes tecnicas para garantir a representatividade dos resultados."),
-        ("chart", "Interpretacao", "Os indices e funcoes sao indicativos e devem ser interpretados em conjunto com o historico da area, cultura e objetivos produtivos."),
-        ("calendar", "Validade", "Este laudo e valido apenas para a amostra analisada e para a data de emissao."),
-        ("headset", "Contato", "Nossa equipe tecnica esta a disposicao para auxiliar na interpretacao dos resultados e recomendacoes de manejo."),
+        ("flask", "Metodologia", "As análises foram realizadas conforme metodologias oficiais e validadas para a Tecnologia BioAS. Os métodos adotados seguem padrões reconhecidos nacional e internacionalmente."),
+        ("shovel", "Amostragem", "A coleta deve seguir orientações técnicas para garantir a representatividade dos resultados."),
+        ("chart", "Interpretação", "Os índices e funções são indicativos e devem ser interpretados em conjunto com o histórico da área, cultura e objetivos produtivos."),
+        ("calendar", "Validade", "Este laudo é válido apenas para a amostra analisada e para a data de emissão."),
+        ("headset", "Contato", "Nossa equipe técnica está à disposição para auxiliar na interpretação dos resultados e recomendações de manejo."),
     ]
     return "".join(
         f"""
@@ -1143,36 +1161,32 @@ def _important_info_cards() -> str:
 def _lab_card() -> str:
     return f"""
   <div class="lab-card">
-    <div class="lab-title">DADOS DO LABORATORIO</div>
-    <div class="lab-layout">
-      <div class="lab-icons">
-        {_icon("building")}
-        {_icon("pin")}
-        {_icon("globe")}
-        {_icon("mail")}
-        {_icon("phone")}
-        {_icon("city")}
-      </div>
-      <div class="lab-text">
-        <strong>Laboratorio Solo & Companhia</strong><br>
-        Analises Agricolas<br><br>
-        <strong>Endereco:</strong> Av. Castelo Branco n. 2349, esquina com a Rua Pouso Alto, Setor Coimbra, CEP: 74.530-015<br><br>
-        <strong>Instagram:</strong> @soloecia<br>
-        <strong>Website:</strong> www.soloecia.com.br<br>
-        <strong>E-mail:</strong> comercial@soloecia.com.br<br>
-        <strong>Telefones:</strong> (62) 3261-4562 / (62) 4018-4562 / (77) 99860-4562<br>
-        <strong>Unidades:</strong> GOIANIA | BARREIRAS | LUIS EDUARDO MAGALHAES
-      </div>
+    <div class="lab-title">DADOS DO LABORATÓRIO</div>
+    <div class="lab-items">
+      {_lab_item("building", "<strong>Laboratório Solo & Companhia</strong><br>A Companhia Certa do Produtor Rural")}
+      {_lab_item("pin", "<strong>Endereço:</strong> Av. Castelo Branco n. 2349, esquina com a Rua Pouso Alto,<br>Setor Coimbra, CEP: 74.530-015")}
+      {_lab_item("globe", "<strong>Instagram:</strong> @soloecia<br><strong>Website:</strong> www.soloecia.com.br")}
+      {_lab_item("mail", "<strong>E-mail:</strong> comercial@soloecia.com.br")}
+      {_lab_item("phone", "<strong>Telefones:</strong> (62) 3261-4562 / (62) 4018-4562 / (77) 99860-4562")}
+      {_lab_item("city", "<strong>Unidades:</strong> GOIÂNIA | BARREIRAS | LUÍS EDUARDO MAGALHÃES")}
     </div>
   </div>
 """
+
+
+def _lab_item(icon: str, html: str) -> str:
+    return f"""
+      <div class="lab-item">
+        <div class="lab-item-icon">{_icon(icon)}</div>
+        <div class="lab-item-text">{html}</div>
+      </div>"""
 
 
 def _signature_card(signature: str) -> str:
     image = f'<img src="{signature}" alt="Assinatura Laercia Moura">' if signature else ""
     return f"""
   <div class="signature-card">
-    <div class="signature-title">Responsavel Tecnica</div>
+    <div class="signature-title">Responsável Técnica</div>
     <div class="signature-image">{image}</div>
     <div class="signature-line"></div>
     <div class="signature-name">Laercia Moura</div>
@@ -1184,11 +1198,11 @@ def _signature_card(signature: str) -> str:
 def _footer() -> str:
     return """
   <footer class="footer">
-    <div class="footer-cell"><strong>Laboratorio Solo & Companhia</strong><br>Analises Agricolas</div>
+    <div class="footer-cell"><strong>Laboratório Solo & Companhia</strong><br>A Companhia Certa do Produtor Rural</div>
     <div class="footer-cell">(62) 3261-4562<br>(62) 4018-4562<br>(77) 99860-4562</div>
     <div class="footer-cell">comercial@soloecia.com.br</div>
     <div class="footer-cell">www.soloecia.com.br</div>
-    <div class="footer-cell"><strong>NOSSAS UNIDADES</strong><br>GOIANIA | BARREIRAS | LUIS EDUARDO MAGALHAES</div>
+    <div class="footer-cell"><strong>NOSSAS UNIDADES</strong><br>GOIÂNIA | BARREIRAS | LUÍS EDUARDO MAGALHÃES</div>
   </footer>
 """
 
@@ -1238,12 +1252,13 @@ def _first_value(item: dict[str, Any], *keys: str) -> Any:
     return ""
 
 
-def _report_value(value: Any) -> str:
+def _report_value(value: Any, numeric: bool = True) -> str:
     if is_blank(value):
         return "-"
-    number = to_float(value)
-    if number is not None:
-        return format_decimal(number, 2)
+    if numeric:
+        number = to_float(value)
+        if number is not None:
+            return format_decimal(number, 2)
     return clean_text(value)
 
 
@@ -1311,6 +1326,23 @@ def _image_data_uri(path: Path | None) -> str:
         mime = "image/svg+xml"
     encoded = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:{mime};base64,{encoded}"
+
+
+def _qr_code(link: str) -> str:
+    try:
+        import qrcode
+        from qrcode.constants import ERROR_CORRECT_L
+    except Exception:
+        return _qr_svg(link)
+
+    qr = qrcode.QRCode(version=None, error_correction=ERROR_CORRECT_L, box_size=12, border=4)
+    qr.add_data(link)
+    qr.make(fit=True)
+    image = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG", optimize=True)
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f'<img src="data:image/png;base64,{encoded}" alt="QR Code de validação">'
 
 
 def _qr_svg(link: str) -> str:

@@ -1,6 +1,6 @@
 # MVP BioAS/FERTBIO - Solo & Companhia
 
-Automacao local em Python para gerar o CSV de entrada BioAS/FERTBIO, importar o CSV interpretado da Embrapa, preencher o template de saida, montar o modelo de laudo e gerar uma versao HTML A4 printavel com o visual das referencias.
+Automacao local em Python para gerar o CSV de entrada BioAS/FERTBIO, importar o CSV interpretado da Embrapa, preencher o template de saida, montar o modelo de laudo e gerar HTML/PDF A4 com o visual das referencias.
 
 ## Arquivos Reais Analisados
 
@@ -24,7 +24,7 @@ O fluxo agora fica semiautomatico:
    - template de saida interpretada preenchido e colorido;
    - laudo XLSX no modelo da Solo & Companhia;
    - laudo HTML em visual A4 vertical, com paginas de resultados, paginas de validacao, logos, QR Codes e assinatura;
-   - laudo PDF/XLSX como saidas complementares.
+   - laudo PDF impresso a partir do mesmo HTML, preservando cores, icones e layout.
 
 Nao ha tentativa de automatizar o site da Embrapa, porque o prompt preve restricoes como login, API ausente ou CAPTCHA.
 
@@ -71,9 +71,13 @@ Observacao: `amostras_pedido_4567.xlsx` nao contem municipio/UF/coordenadas nem 
 ```text
 INICIAR_BIOAS.bat   iniciador Windows por duplo clique
 desktop_app.py       interface desktop simples em Tkinter
+examples/
+  Template_resultados_laboratoriais_BioAS.xlsx
+  Template_resultados_laboratoriais_BioAS.csv
 bioas_automation/
   bioas_input.py      Fase 1: gera XLSX/CSV BioAS
   report.py           Fase 2: saida interpretada, laudo XLSX/PDF/HTML, QR Codes
+  html_pdf.py         exporta PDF a partir do HTML com Edge/Chrome headless
   html_report.py      template HTML/CSS A4 inspirado no visual anexado
   table_io.py         leitura robusta de CSV/XLSX com cabecalho detectado
   normalization.py    numeros, datas, acentos e aliases
@@ -121,11 +125,11 @@ python -m bioas_automation.cli phase1 `
   --out ".\outputs\real_2026_0005"
 ```
 
-Fase 2, com o CSV aceito e o retorno interpretado:
+Fase 2, com os resultados laboratoriais originais ou CSV aceito da Fase 1 e o retorno interpretado:
 
 ```powershell
 python -m bioas_automation.cli phase2 `
-  --lab "C:\Users\comer\OneDrive\Documentos\BIOAS\PEDIDO 2026_0005.csv" `
+  --lab "C:\Users\comer\Downloads\Resultados Solo.xlsx" `
   --interpreted "C:\Users\comer\Downloads\2026_0005_resultado (1).csv" `
   --output-template "C:\Users\comer\Downloads\Template_saida_dados_v1400_5s.xlsx" `
   --report-template "C:\Users\comer\OneDrive\Documentos\BIOAS\MODELO LAUDO BIOAS.xlsx" `
@@ -135,6 +139,14 @@ python -m bioas_automation.cli phase2 `
   --signature "C:\Users\comer\Downloads\Assinatura LAERCIA 2.png" `
   --out ".\outputs\real_2026_0005"
 ```
+
+Importante: `--lab` deve conter os dados laboratoriais originais, como pH, fosforo, potassio, calcio, magnesio, CTC, MOS e argila. O CSV interpretado da Embrapa entra somente em `--interpreted`.
+
+## Separacao de Pedidos
+
+Na Fase 2, quando `--interpreted` e informado, o laudo usa esse CSV interpretado como recorte do pedido. Ou seja: a planilha laboratorial pode conter muitas amostras, mas o laudo inclui apenas as amostras que casarem com a coluna `Amostra` do arquivo interpretado da Embrapa.
+
+Para novas cargas laboratoriais, use `examples/Template_resultados_laboratoriais_BioAS.xlsx` ou `examples/Template_resultados_laboratoriais_BioAS.csv`.
 
 ## Interface Desktop
 
@@ -160,7 +172,6 @@ Na pasta `outputs/real_2026_0005`:
 - `2026_0005_laudo_bioas.xlsx`
 - `2026_0005_laudo_bioas.pdf`
 - `2026_0005_laudo_bioas.html`
-- `2026_0005_laudo_bioas_visual.pdf`
 - `2026_0005_processamento.json`
 - `2026_0005_laudo_log.json`
 
@@ -175,7 +186,5 @@ Validacoes executadas:
 ## Limitacoes Conhecidas
 
 - A planilha laboratorial anexada nao traz municipio/UF/coordenadas nem enzimas; esses campos precisam vir em arquivo complementar ou ser preenchidos na interface.
-- O HTML e a saida visual principal. Abra no navegador e use imprimir/salvar como PDF para preservar melhor o layout A4 das referencias.
-- `2026_0005_laudo_bioas_visual.pdf` foi exportado do HTML com Chromium headless e e a versao PDF mais fiel ao visual.
-- O PDF direto ainda e gerado por `reportlab` como saida complementar.
+- O PDF principal e exportado do HTML com Edge/Chrome headless. Se nenhum navegador compativel estiver disponivel, o sistema usa o PDF antigo em `reportlab` como fallback.
 - PNG de QR dentro do XLSX depende de `qrcode[pil]`. O PDF gera QR Codes mesmo sem esse pacote.
